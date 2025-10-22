@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Market Simulator</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 20px auto; line-height: 1.6; }
+        .container { background-color: #f4f4f4; padding: 15px; border-radius: 5px; }
+        .log-entry { color: #333; margin-bottom: 5px; }
+        .profit { color: green; font-weight: bold; }
+        .loss { color: red; font-weight: bold; }
+        button { padding: 10px 15px; margin: 5px 0; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Stock Market Simulator</h1>
+
+    <div class="container">
+        <h2>Portfolio Status</h2>
+        <p>Cash: <strong id="cashValue">$10000.00</strong></p>
+        <p>Total Value: <strong id="totalValue">$10000.00</strong></p>
+        <h3>Holdings</h3>
+        <ul id="holdingsList"></ul>
+    </div>
+
+    <h2>Actions</h2>
+    <button onclick="buyStock('MSFT', 10)">Buy 10 MSFT Shares</button>
+    <button onclick="sellStock('MSFT', 5)">Sell 5 MSFT Shares</button>
+    <button onclick="runQuarterSimulation()">Run Quarter Simulation & Report</button>
+
+    <h2>Simulation Log</h2>
+    <div id="simulationLog" style="height: 200px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px;"></div>
+
+    <script>
+        // --- JavaScript Stock Market Simulator Logic ---
+
+        let cash = 10000.00;
+        let initialInvestment = 10000.00;
+        let holdings = {}; // { 'Symbol': Quantity }
+        const log = document.getElementById('simulationLog');
+        const cashValueEl = document.getElementById('cashValue');
+        const totalValueEl = document.getElementById('totalValue');
+        const holdingsListEl = document.getElementById('holdingsList');
+
+        function updateUI() {
+            cashValueEl.textContent = `$${cash.toFixed(2)}`;
+            let totalValue = cash;
+            holdingsListEl.innerHTML = '';
+            for (const symbol in holdings) {
+                if (holdings[symbol] > 0) {
+                    const price = getCurrentPrice(symbol);
+                    totalValue += holdings[symbol] * price;
+                    const li = document.createElement('li');
+                    li.textContent = `${holdings[symbol]} shares of ${symbol} (Current Price: $${price.toFixed(2)})`;
+                    holdingsListEl.appendChild(li);
+                }
+            }
+            totalValueEl.textContent = `$${totalValue.toFixed(2)}`;
+        }
+
+        function logMessage(message) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.textContent = message;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight; // Auto-scroll to bottom
+        }
+
+        // Simplified price simulation
+        function getCurrentPrice(symbol) {
+            // Random price between 80 and 120 for demonstration
+            return (Math.random() * 40) + 80;
+        }
+
+        function buyStock(symbol, quantity) {
+            const price = getCurrentPrice(symbol);
+            const cost = price * quantity;
+            if (cost > cash) {
+                logMessage("Not enough cash to make this purchase.");
+                return;
+            }
+
+            cash -= cost;
+            if (holdings[symbol]) {
+                holdings[symbol] += quantity;
+            } else {
+                holdings[symbol] = quantity;
+            }
+            logMessage(`Bought ${quantity} shares of ${symbol} at $${price.toFixed(2)} each.`);
+            updateUI();
+        }
+
+        function sellStock(symbol, quantity) {
+            if (!holdings[symbol] || holdings[symbol] < quantity) {
+                logMessage("Not enough shares to sell.");
+                return;
+            }
+
+            const price = getCurrentPrice(symbol);
+            const proceeds = price * quantity;
+            cash += proceeds;
+            holdings[symbol] -= quantity;
+            if (holdings[symbol] === 0) {
+                delete holdings[symbol];
+            }
+            logMessage(`Sold ${quantity} shares of ${symbol} at $${price.toFixed(2)} each.`);
+            updateUI();
+        }
+
+        function runQuarterSimulation() {
+            logMessage("\n--- Running Quarter Simulation ---");
+            // Simulate time passing by doing random buys/sells
+            for (let i = 0; i < 20; i++) { // 20 random actions over the quarter
+                if (Math.random() > 0.5) {
+                    buyStock(Math.random() > 0.5 ? 'MSFT' : 'GOOG', Math.floor(Math.random() * 5) + 1);
+                } else {
+                    const symbols = Object.keys(holdings);
+                    if (symbols.length > 0) {
+                        const symbolToSell = symbols[Math.floor(Math.random() * symbols.length)];
+                        sellStock(symbolToSell, Math.floor(Math.random() * holdings[symbolToSell]) + 1);
+                    }
+                }
+            }
+            reportQuarterlyPerformance();
+        }
+
+        function reportQuarterlyPerformance() {
+            const totalValue = cash + Object.keys(holdings).reduce((sum, symbol) => {
+                return sum + holdings[symbol] * getCurrentPrice(symbol);
+            }, 0);
+            const profitLoss = totalValue - initialInvestment;
+            const performancePercentage = (profitLoss / initialInvestment) * 100;
+
+            logMessage("\n--- Quarterly Performance Report ---");
+            logMessage(`Initial Investment: $${initialInvestment.toFixed(2)}`);
+            logMessage(`Current Portfolio Value: $${totalValue.toFixed(2)}`);
+            logMessage(`Profit/Loss: $${profitLoss.toFixed(2)} (${performancePercentage.toFixed(2)}%)`);
+            if (profitLoss >= 0) {
+                log.lastChild.classList.add('profit');
+            } else {
+                log.lastChild.classList.add('loss');
+            }
+            logMessage("-----------------------------------");
+            updateUI();
+        }
+
+        // Initial UI update on page load
+        updateUI();
+
+    </script>
+</body>
+</html>
